@@ -1,0 +1,45 @@
+RERUN 2026-12-16T10:40:15+00:00 WIB host local
+== payveil demo ==
+Alice shielded balance: 1000
+After split -> alice: 250 bob: 300 carol: 250 dave: 200
+
+What the public sees:
+  {'op': 'mint', 'commitment': '02b5dcc443f32334…', 'edge_amount_public': 1000, 'token': 'USDT'}
+  {'op': 'consume', 'nullifier': 'b2730f7473e469e6…'}
+  {'op': 'create', 'commitment': '2214fd0fc7f4cb5a…'}
+  {'op': 'create', 'commitment': '0d2b79877910b054…'}
+  {'op': 'create', 'commitment': 'c406fa72ffca4f75…'}
+  {'op': 'create', 'commitment': '8aeb3f45581544bc…'}
+
+Auditor receipt for Bob's payment only: {'owner': 'bob', 'amount': 300, 'token': 'USDT', 'commitment': '2214fd0fc7f4cb5abcd6236fb83d80e006acabcbf645dc66f7c26d69d323f247', 'mac': '2bbd3a47bed501e22048f3281ac7804bdd043cb6e3778d8129ce822c01f21c1c'}
+Receipt verifies: True
+
+Privacy report: {
+  "public_sees": "commitments + nullifiers only for shielded transfers",
+  "public_cannot_see": "sender, receiver, or amount of a shielded transfer",
+  "edge_leaks": "1 mint/burn edge amounts are public by design",
+  "tip": "mint/burn in round amounts and not right before a payment, so edge amounts cannot be linked to a specific transfer"
+}
+== payveil tests ==
+test_burn (test_payveil.TestPayVeil.test_burn) ... ok
+test_conservation (test_payveil.TestPayVeil.test_conservation) ... ok
+test_insufficient_funds_atomic (test_payveil.TestPayVeil.test_insufficient_funds_atomic) ... ok
+test_mint_and_balance (test_payveil.TestPayVeil.test_mint_and_balance) ... ok
+test_privacy_report (test_payveil.TestPayVeil.test_privacy_report) ... ok
+test_public_view_hides_parties_and_amounts (test_payveil.TestPayVeil.test_public_view_hides_parties_and_amounts) ... ok
+test_receipt_selective_disclosure (test_payveil.TestPayVeil.test_receipt_selective_disclosure) ... ok
+test_split_with_change_back (test_payveil.TestPayVeil.test_split_with_change_back) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.001s
+
+OK
+== near demo ==
+{'ok': True, 'public_record': {'agent': 'agent.alice.testnet', 'commitment': '8d333a8a101eae7f…', 'nullifier': 'f6afb86bb5731636…', 'bucket': 'small<1', 'category': 'api', 'status': 'settled'}, 'remaining_cap_near': 1.5}
+public ledger (no amount/recipient leaked): [{'agent': 'agent.alice.testnet', 'commitment': '8d333a8a101eae7f…', 'nullifier': 'f6afb86bb5731636…', 'bucket': 'small<1', 'category': 'api', 'status': 'settled'}]
+== near tests ==
+PASS settle_ok_and_redacted
+PASS cap_enforced (exact-amount, no unlimited)
+PASS replay_blocked
+PASS tamper/category/expiry rejected
+ALL TESTS PASS (4/4)

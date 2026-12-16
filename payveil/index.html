@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>PayVeil</title>
+<style>body{font-family:system-ui;max-width:760px;margin:40px auto;padding:0 20px;background:#0b1220;color:#eee}h1{color:#f0b90b}code{background:#1c2740;padding:2px 6px;border-radius:4px}</style></head>
+<body><h1>PayVeil</h1><p>Onchain privacy, made easy to understand. Built for the BNB Chain Privacy Hackathon, AnomaPay track.</p>
+<h2>What it does</h2><ul><li>Splitter: one shielded balance to many receivers atomically, change back</li>
+<li>Two views: public sees commitments + nullifiers only; owner sees amounts and parties</li>
+<li>Selective-disclosure receipts: prove one payment to an auditor, hide the rest</li>
+<li>Privacy report: plain-language edge leaks at mint/burn</li></ul>
+<h2>Demo output</h2><pre>Alice shielded balance: 1000
+After split -&gt; alice: 250 bob: 300 carol: 250 dave: 200
+Receipt verifies: True
+Tests: 8/8 PASS</pre>
+<p>Run: <code>python3 payveil.py</code> and <code>python3 -m unittest -v</code>. Local MVP, no funds, no mainnet, no signing. Commitments are SHA-256 teaching models, not ZK proofs; production path is the Anoma app SDK on BSC with PayVeil as UX layer.</p>
+<p>Contact: mocatobaco@gmail.com · GitHub: mocatob</p></body></html>
