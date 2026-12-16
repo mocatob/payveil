@@ -1,0 +1,33 @@
+name: unpack
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/unpack.yml'
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack PayVeil package
+        run: |
+          set -e
+          if [ ! -f payveil.zip ]; then echo 'no zip'; exit 0; fi
+          rm -rf _extract && mkdir _extract
+          unzip -o payveil.zip -d _extract
+          find _extract -type f | sort
+          entries=$(find _extract -mindepth 1 -maxdepth 1 | wc -l)
+          src=_extract
+          if [ "$entries" -eq 1 ]; then
+            only=$(find _extract -mindepth 1 -maxdepth 1)
+            if [ -d "$only" ]; then src="$only"; fi
+          fi
+          cp -a "$src"/. .
+          rm -rf _extract payveil.zip
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Unpack PayVeil package' || echo 'nothing to commit'
+          git push
