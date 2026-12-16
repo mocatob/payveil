@@ -11,23 +11,63 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unpack PayVeil package
+      - name: Arrange repo and render NEAR demo video
         run: |
           set -e
-          if [ ! -f payveil.zip ]; then echo 'no zip'; exit 0; fi
-          rm -rf _extract && mkdir _extract
-          unzip -o payveil.zip -d _extract
-          find _extract -type f | sort
-          entries=$(find _extract -mindepth 1 -maxdepth 1 | wc -l)
-          src=_extract
-          if [ "$entries" -eq 1 ]; then
-            only=$(find _extract -mindepth 1 -maxdepth 1)
-            if [ -d "$only" ]; then src="$only"; fi
-          fi
-          cp -a "$src"/. .
-          rm -rf _extract payveil.zip
+          pip install -q pillow
+          python3 - <<'PY'
+          import os, shutil, zipfile, textwrap
+          if os.path.isdir('payveil'):
+              shutil.copytree('payveil', '.', dirs_exist_ok=True)
+              shutil.rmtree('payveil')
+          def sub(path, pairs):
+              if not os.path.exists(path): return
+              s = open(path, encoding='utf-8').read()
+              for a,b in pairs: s = s.replace(a,b)
+              open(path,'w',encoding='utf-8').write(s)
+          sub('README.md', [('<github-pages-url>','https://mocatob.github.io/payveil/'),('<repo-url>','https://github.com/mocatob/payveil'),('<youtube-url>','https://youtu.be/Ah5RO6a9eyg')])
+          sub('submission-draft.md', [('<github-pages-url>','https://mocatob.github.io/payveil/'),('<repo-url>','https://github.com/mocatob/payveil'),('<youtube-url>','https://youtu.be/Ah5RO6a9eyg')])
+          sub('near-allowance/README.md', [('<github-pages-url>','https://mocatob.github.io/payveil/near-allowance/'),('<repo-url>','https://github.com/mocatob/payveil/tree/main/near-allowance')])
+          sub('near-allowance/submission-draft.md', [('<github-pages-url>','https://mocatob.github.io/payveil/near-allowance/'),('<repo-url>','https://github.com/mocatob/payveil/tree/main/near-allowance')])
+          with zipfile.ZipFile('near-allowance.zip','w',zipfile.ZIP_DEFLATED) as z:
+              for root,dirs,files in os.walk('near-allowance'):
+                  for f in files:
+                      p=os.path.join(root,f)
+                      z.write(p, os.path.relpath(p,'near-allowance'))
+          from PIL import Image, ImageDraw, ImageFont
+          os.makedirs('/tmp/slides', exist_ok=True)
+          def font(sz,bold=True):
+              p='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf' if bold else '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
+              return ImageFont.truetype(p,sz)
+          slides=[
+           ('Confidential Agent Allowance',['NEAR Intents track','BNB Privacy Hackathon','','Agents pay cross-chain.','Owners keep the limits private.']),
+           ('The problem',['An AI agent paying via intents exposes','its budget, per-payment cap and','allowlist to every solver','and observer.']),
+           ('Guard before quote',['Local policy checks budget, cap,','allowlist and expiry BEFORE any','intent is requested.','','Denied payments never','leave the device.']),
+           ('Public record',['Only a salted commitment','+ nullifier are published.','','Solvers see an executable intent,','not the owner policy.']),
+           ('Demo',['1. Set a private allowance','2. Agent requests a payment','3. Guard approves or denies','4. Commitment recorded,','   policy stays hidden']),
+           ('Status and links',['Working prototype: local guard','+ browser demo. No live NEAR','Intents settlement yet.','','mocatob.github.io/payveil/near-allowance/','github.com/mocatob/payveil']),
+          ]
+          for i,(title,lines) in enumerate(slides,1):
+              img=Image.new('RGB',(1280,720),(8,26,20))
+              d=ImageDraw.Draw(img)
+              d.rectangle([0,0,1280,14],fill=(0,236,151))
+              d.text((80,90),title,font=font(54),fill=(255,255,255))
+              y=210
+              for ln in lines:
+                  d.text((80,y),ln,font=font(36,False),fill=(210,240,225))
+                  y+=56
+              d.text((80,650),'Confidential Agent Allowance - NEAR Intents',font=font(24,False),fill=(120,180,155))
+              img.save(f'/tmp/slides/slide{i:02d}.png')
+          print('slides done')
+          PY
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          ffmpeg -y -framerate 1/8 -i /tmp/slides/slide%02d.png -c:v libx264 -pix_fmt yuv420p -r 30 near-allowance-demo.mp4
+          cp near-allowance-demo.mp4 near-allowance/
+          ls -la
+          python3 -m unittest discover -s tests -v || true
+          python3 -m unittest discover -s near-allowance -p 'test_*.py' -v || true
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
-          git commit -m 'Unpack PayVeil package' || echo 'nothing to commit'
+          git commit -m 'Arrange PayVeil at root, add NEAR Allowance package and demo video' || echo 'nothing to commit'
           git push
